@@ -2382,90 +2382,76 @@
 
       setupMobileAudioUnlock() {
         const unlock = () => {
-          if (this.audioUnlocked) return;
           try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (AudioCtx) {
               if (!this.audioCtx) this.audioCtx = new AudioCtx();
-              if (this.audioCtx.state === "suspended") this.audioCtx.resume();
+              if (this.audioCtx.state === "suspended") this.audioCtx.resume().catch(() => {});
             }
             const audioEl = document.getElementById("global-tts-audio");
-            if (audioEl) {
+            if (audioEl && !this.audioUnlocked) {
               audioEl.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-              audioEl.play().then(() => audioEl.pause()).catch(() => {});
+              audioEl.play().then(() => { audioEl.pause(); this.audioUnlocked = true; }).catch(() => {});
             }
             if ("speechSynthesis" in window) {
               window.speechSynthesis.getVoices();
-              const warmUtter = new SpeechSynthesisUtterance("");
-              warmUtter.volume = 0;
-              window.speechSynthesis.speak(warmUtter);
             }
-            this.audioUnlocked = true;
           } catch (e) {}
         };
-        ["touchstart", "touchend", "click"].forEach(evt => {
+        ["touchstart", "touchend", "click", "keydown"].forEach(evt => {
           document.addEventListener(evt, unlock, { passive: true });
         });
       },
 
-      async playZaloDirectMp3(cleanText, rate = 0.95) {
+      async playAudioFallback(cleanText, rate = 0.95) {
         const audioEl = document.getElementById("global-tts-audio");
-        if (!audioEl) return;
-
-        const playUrl = (url) => {
-          return new Promise((resolve, reject) => {
-            audioEl.pause();
-            audioEl.crossOrigin = "anonymous";
-            audioEl.src = url;
-            audioEl.playbackRate = rate < 0.8 ? 0.78 : 1.0;
-            audioEl.onended = () => resolve(true);
-            audioEl.onerror = () => reject(new Error("Audio error"));
-            const p = audioEl.play();
-            if (p !== undefined) {
-              p.then(() => resolve(true)).catch(reject);
-            } else {
-              resolve(true);
-            }
-          });
-        };
-
         const words = cleanText.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().split(/\s+/);
+        const urls = [];
+
         if (words.length === 1 && words[0].length > 1) {
           const w = words[0];
-          const oxfordUrl = `https://ssl.gstatic.com/dictionary/static/sounds/oxford/${w}--_us_1.mp3`;
-          try {
-            await playUrl(oxfordUrl);
-            return;
-          } catch (e) {}
-
+          urls.push(`https://ssl.gstatic.com/dictionary/static/sounds/oxford/${w}--_us_1.mp3`);
+          urls.push(`https://ssl.gstatic.com/dictionary/static/sounds/oxford/${w}--_gb_1.mp3`);
           try {
             const resp = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w)}`);
             if (resp.ok) {
               const data = await resp.json();
               const phonetics = (data[0] && data[0].phonetics) || [];
-              const mp3Obj = phonetics.find(p => p.audio && p.audio.endsWith(".mp3"));
-              if (mp3Obj && mp3Obj.audio) {
-                const fullAudioUrl = mp3Obj.audio.startsWith("//") ? "https:" + mp3Obj.audio : mp3Obj.audio;
-                await playUrl(fullAudioUrl);
-                return;
-              }
+              phonetics.forEach(p => {
+                if (p.audio) {
+                  urls.unshift(p.audio.startsWith("//") ? "https:" + p.audio : p.audio);
+                }
+              });
             }
           } catch (e) {}
         }
 
         const encoded = encodeURIComponent(cleanText.slice(0, 180));
-        const ttsUrls = [
-          `https://api.streamelements.com/kappa/v2/speech?voice=Brian&text=${encoded}`,
-          `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encoded}`,
-          `https://dict.youdao.com/dictvoice?audio=${encoded}&type=2`
-        ];
+        urls.push(`https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encoded}`);
+        urls.push(`https://dict.youdao.com/dictvoice?audio=${encoded}&type=2`);
 
-        for (const u of ttsUrls) {
-          try {
-            await playUrl(u);
-            return;
-          } catch (e) {}
+        if (audioEl) {
+          for (const url of urls) {
+            try {
+              await new Promise((resolve, reject) => {
+                audioEl.pause();
+                audioEl.currentTime = 0;
+                audioEl.src = url;
+                audioEl.playbackRate = rate < 0.8 ? 0.78 : 1.0;
+                audioEl.onended = () => resolve(true);
+                audioEl.onerror = () => reject(new Error("fail"));
+                const playPromise = audioEl.play();
+                if (playPromise && typeof playPromise.then === "function") {
+                  playPromise.then(() => resolve(true)).catch(reject);
+                } else {
+                  resolve(true);
+                }
+              });
+              return true;
+            } catch (e) {}
+          }
         }
+        return false;
       },
 
       speak(text, rate = 0.95) {
@@ -2476,20 +2462,14 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) {
             if (!this.audioCtx) this.audioCtx = new AudioCtx();
-            if (this.audioCtx.state === "suspended") this.audioCtx.resume();
+            if (this.audioCtx.state === "suspended") this.audioCtx.resume().catch(() => {});
           }
         } catch (e) {}
 
         const ua = navigator.userAgent || "";
         const isInApp = /Zalo|FBAN|FBAV|Messenger/i.test(ua);
-        const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
 
-        if (isInApp) {
-          this.playZaloDirectMp3(cleanText, rate);
-          return;
-        }
-
-        if ("speechSynthesis" in window) {
+        if (!isInApp && "speechSynthesis" in window) {
           try {
             window.speechSynthesis.cancel();
             if (window.speechSynthesis.paused) window.speechSynthesis.resume();
@@ -2497,10 +2477,10 @@
             const utter = new SpeechSynthesisUtterance(cleanText);
             utter.lang = "en-US";
             utter.rate = rate;
-            utter.pitch = 1.05;
+            utter.pitch = 1.0;
             utter.volume = 1.0;
 
-            const voices = window.speechSynthesis.getVoices();
+            const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
             if (voices && voices.length > 0) {
               const enVoice =
                 voices.find(v => v.lang === "en-US" && !v.localService) ||
@@ -2509,26 +2489,32 @@
               if (enVoice) utter.voice = enVoice;
             }
 
-            let started = false;
-            utter.onstart = () => { started = true; };
+            let didStart = false;
+            utter.onstart = () => { didStart = true; };
             utter.onerror = () => {
-              if (!started) this.playZaloDirectMp3(cleanText, rate);
+              if (!didStart) {
+                this.playAudioFallback(cleanText, rate).then(ok => {
+                  if (!ok) this.toast("Hãy kiểm tra âm lượng thiết bị hoặc mở bằng Chrome/Safari nhé!", "warning");
+                });
+              }
             };
 
             window.speechSynthesis.speak(utter);
 
-            if (isMobile) {
-              setTimeout(() => {
-                if (!started && !window.speechSynthesis.speaking) {
-                  this.playZaloDirectMp3(cleanText, rate);
-                }
-              }, 450);
-            }
+            setTimeout(() => {
+              if (!didStart && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+                this.playAudioFallback(cleanText, rate).then(ok => {
+                  if (!ok) this.toast("Hãy bật âm lượng thiết bị để nghe phát âm tiếng Anh nhé!", "warning");
+                });
+              }
+            }, 400);
             return;
           } catch (e) {}
         }
 
-        this.playZaloDirectMp3(cleanText, rate);
+        this.playAudioFallback(cleanText, rate).then(ok => {
+          if (!ok) this.toast("Hãy kiểm tra âm lượng thiết bị hoặc mở bằng trình duyệt Chrome/Safari!", "warning");
+        });
       },
 
       async pushStudentRecordToCloud(record, fullProfileSnapshot) {
@@ -4806,6 +4792,9 @@
     };
 
     window.addEventListener("DOMContentLoaded", () => {
+      if ("speechSynthesis" in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+      }
       app.init();
     });
   </script>
