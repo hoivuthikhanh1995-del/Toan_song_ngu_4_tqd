@@ -414,8 +414,7 @@
         }
       ]
     };
-
-    /* 4 CORE TOPICS DATA (EACH HAS 30 VOCAB + 15 EXERCISES + 10 QUIZ QUESTIONS) */
+ /* 4 CORE TOPICS DATA (EACH HAS 30 VOCAB + 15 EXERCISES + 10 QUIZ QUESTIONS) */
     const TOPICS_DATA = [
       {
         id: "t1",
@@ -2403,118 +2402,72 @@
         });
       },
 
-      async playAudioFallback(cleanText, rate = 0.95) {
-        const audioEl = document.getElementById("global-tts-audio");
-        const words = cleanText.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().split(/\s+/);
-        const urls = [];
-
-        if (words.length === 1 && words[0].length > 1) {
-          const w = words[0];
-          urls.push(`https://ssl.gstatic.com/dictionary/static/sounds/oxford/${w}--_us_1.mp3`);
-          urls.push(`https://ssl.gstatic.com/dictionary/static/sounds/oxford/${w}--_gb_1.mp3`);
-          try {
-            const resp = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w)}`);
-            if (resp.ok) {
-              const data = await resp.json();
-              const phonetics = (data[0] && data[0].phonetics) || [];
-              phonetics.forEach(p => {
-                if (p.audio) {
-                  urls.unshift(p.audio.startsWith("//") ? "https:" + p.audio : p.audio);
-                }
-              });
-            }
-          } catch (e) {}
-        }
-
-        const encoded = encodeURIComponent(cleanText.slice(0, 180));
-        urls.push(`https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encoded}`);
-        urls.push(`https://dict.youdao.com/dictvoice?audio=${encoded}&type=2`);
-
-        if (audioEl) {
-          for (const url of urls) {
-            try {
-              await new Promise((resolve, reject) => {
-                audioEl.pause();
-                audioEl.currentTime = 0;
-                audioEl.src = url;
-                audioEl.playbackRate = rate < 0.8 ? 0.78 : 1.0;
-                audioEl.onended = () => resolve(true);
-                audioEl.onerror = () => reject(new Error("fail"));
-                const playPromise = audioEl.play();
-                if (playPromise && typeof playPromise.then === "function") {
-                  playPromise.then(() => resolve(true)).catch(reject);
-                } else {
-                  resolve(true);
-                }
-              });
-              return true;
-            } catch (e) {}
-          }
-        }
-        return false;
+      playBeepFallback() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!this.audioCtx) this.audioCtx = new AudioCtx();
+          if (this.audioCtx.state === "suspended") this.audioCtx.resume();
+          const osc = this.audioCtx.createOscillator();
+          const gain = this.audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, this.audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.08, this.audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.18);
+          osc.connect(gain);
+          gain.connect(this.audioCtx.destination);
+          osc.start();
+          osc.stop(this.audioCtx.currentTime + 0.19);
+        } catch (e) {}
       },
 
       speak(text, rate = 0.95) {
         const cleanText = String(text || "").trim();
         if (!cleanText) return;
 
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) {
-            if (!this.audioCtx) this.audioCtx = new AudioCtx();
-            if (this.audioCtx.state === "suspended") this.audioCtx.resume().catch(() => {});
-          }
-        } catch (e) {}
-
-        const ua = navigator.userAgent || "";
-        const isInApp = /Zalo|FBAN|FBAV|Messenger/i.test(ua);
-
-        if (!isInApp && "speechSynthesis" in window) {
-          try {
-            window.speechSynthesis.cancel();
-            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-
-            const utter = new SpeechSynthesisUtterance(cleanText);
-            utter.lang = "en-US";
-            utter.rate = rate;
-            utter.pitch = 1.0;
-            utter.volume = 1.0;
-
-            const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-            if (voices && voices.length > 0) {
-              const enVoice =
-                voices.find(v => v.lang === "en-US" && !v.localService) ||
-                voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en-us")) ||
-                voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en"));
-              if (enVoice) utter.voice = enVoice;
-            }
-
-            let didStart = false;
-            utter.onstart = () => { didStart = true; };
-            utter.onerror = () => {
-              if (!didStart) {
-                this.playAudioFallback(cleanText, rate).then(ok => {
-                  if (!ok) this.toast("Hãy kiểm tra âm lượng thiết bị hoặc mở bằng Chrome/Safari nhé!", "warning");
-                });
-              }
-            };
-
-            window.speechSynthesis.speak(utter);
-
-            setTimeout(() => {
-              if (!didStart && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
-                this.playAudioFallback(cleanText, rate).then(ok => {
-                  if (!ok) this.toast("Hãy bật âm lượng thiết bị để nghe phát âm tiếng Anh nhé!", "warning");
-                });
-              }
-            }, 400);
-            return;
-          } catch (e) {}
+        if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+          this.playBeepFallback();
+          this.toast("Trình duyệt này không hỗ trợ đọc văn bản (TTS). Em hãy mở bằng Chrome hoặc Safari nhé!", "warning");
+          return;
         }
 
-        this.playAudioFallback(cleanText, rate).then(ok => {
-          if (!ok) this.toast("Hãy kiểm tra âm lượng thiết bị hoặc mở bằng trình duyệt Chrome/Safari!", "warning");
-        });
+        try {
+          window.speechSynthesis.cancel();
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+
+          const utter = new SpeechSynthesisUtterance(cleanText);
+          utter.lang = "en-US";
+          utter.rate = rate;
+          utter.pitch = 1.0;
+          utter.volume = 1.0;
+
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          if (voices && voices.length > 0) {
+            const enVoice =
+              voices.find(v => v.lang && v.lang.toLowerCase() === "en-us") ||
+              voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en-")) ||
+              voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en"));
+            if (enVoice) {
+              utter.voice = enVoice;
+            }
+          }
+
+          let hasError = false;
+          utter.onerror = (ev) => {
+            if (ev && ev.error === "interrupted") return;
+            hasError = true;
+            this.playBeepFallback();
+            this.toast("Không phát được giọng đọc tiếng Anh. Hãy kiểm tra cài đặt giọng nói (Text-to-Speech) của thiết bị!", "warning");
+          };
+
+          window.speechSynthesis.speak(utter);
+          this.toast(`🔊 Đang đọc: "${cleanText.length > 45 ? cleanText.slice(0, 45) + "..." : cleanText}"`, "info");
+        } catch (e) {
+          this.playBeepFallback();
+          this.toast("Trình duyệt chặn phát âm thanh. Em hãy mở bằng Chrome hoặc Safari nhé!", "warning");
+        }
       },
 
       async pushStudentRecordToCloud(record, fullProfileSnapshot) {
