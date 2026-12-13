@@ -31,8 +31,7 @@
     .uniform-ink label,
     .uniform-ink td,
     .uniform-ink th {
-      color: #1e293b !important;
-    }
+      color: #1e293b !important; }
     /* Giữ chữ trắng cho các nút bấm nền đậm */
     .btn-dark-ink,
     .btn-dark-ink span {
@@ -97,8 +96,7 @@
 
   <!-- GLOBAL TOAST / MESSAGE BOX (NO ALERT()) -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- TOP NAVIGATION BAR -->
+<!-- TOP NAVIGATION BAR -->
   <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
       <!-- Brand / School Logo -->
@@ -414,7 +412,8 @@
         }
       ]
     };
- /* 4 CORE TOPICS DATA (EACH HAS 30 VOCAB + 15 EXERCISES + 10 QUIZ QUESTIONS) */
+
+    /* 4 CORE TOPICS DATA (EACH HAS 30 VOCAB + 15 EXERCISES + 10 QUIZ QUESTIONS) */
     const TOPICS_DATA = [
       {
         id: "t1",
@@ -2402,72 +2401,114 @@
         });
       },
 
-      playBeepFallback() {
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          if (!this.audioCtx) this.audioCtx = new AudioCtx();
-          if (this.audioCtx.state === "suspended") this.audioCtx.resume();
-          const osc = this.audioCtx.createOscillator();
-          const gain = this.audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(660, this.audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.08, this.audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.18);
-          osc.connect(gain);
-          gain.connect(this.audioCtx.destination);
-          osc.start();
-          osc.stop(this.audioCtx.currentTime + 0.19);
-        } catch (e) {}
+      async playMobileMp3(cleanText, rate = 0.95) {
+        const audioEl = document.getElementById("global-tts-audio");
+        if (!audioEl) return false;
+
+        const words = cleanText.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().split(/\s+/);
+        const candidates = [];
+
+        if (words.length === 1 && words[0].length > 1) {
+          const w = words[0];
+          candidates.push(`https://ssl.gstatic.com/dictionary/static/sounds/oxford/${w}--_us_1.mp3`);
+          candidates.push(`https://ssl.gstatic.com/dictionary/static/sounds/oxford/${w}--_gb_1.mp3`);
+        }
+
+        const q = encodeURIComponent(cleanText.slice(0, 180));
+        candidates.push(`https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${q}`);
+        candidates.push(`https://dict.youdao.com/dictvoice?audio=${q}&type=2`);
+
+        for (const srcUrl of candidates) {
+          try {
+            await new Promise((resolve, reject) => {
+              audioEl.pause();
+              audioEl.currentTime = 0;
+              audioEl.src = srcUrl;
+              audioEl.playbackRate = rate < 0.8 ? 0.78 : 1.0;
+              const onDone = () => { cleanup(); resolve(true); };
+              const onErr = () => { cleanup(); reject(new Error("err")); };
+              const cleanup = () => {
+                audioEl.removeEventListener("ended", onDone);
+                audioEl.removeEventListener("error", onErr);
+              };
+              audioEl.addEventListener("ended", onDone, { once: true });
+              audioEl.addEventListener("error", onErr, { once: true });
+              const playRet = audioEl.play();
+              if (playRet && typeof playRet.then === "function") {
+                playRet.then(() => {}).catch(onErr);
+              }
+            });
+            return true;
+          } catch (e) {}
+        }
+        return false;
       },
 
       speak(text, rate = 0.95) {
         const cleanText = String(text || "").trim();
         if (!cleanText) return;
 
-        if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-          this.playBeepFallback();
-          this.toast("Trình duyệt này không hỗ trợ đọc văn bản (TTS). Em hãy mở bằng Chrome hoặc Safari nhé!", "warning");
+        const ua = navigator.userAgent || "";
+        const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+        const isInApp = /Zalo|FBAN|FBAV|Messenger|Instagram|Line/i.test(ua);
+
+        this.toast(`🔊 Đang phát âm: "${cleanText.length > 45 ? cleanText.slice(0, 45) + "..." : cleanText}"`, "info");
+
+        if (isMobile || isInApp) {
+          this.playMobileMp3(cleanText, rate).then((played) => {
+            if (!played && ("speechSynthesis" in window)) {
+              try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(cleanText);
+                u.lang = "en-US";
+                u.rate = rate;
+                u.volume = 1.0;
+                window.speechSynthesis.speak(u);
+              } catch (e) {}
+            }
+          });
           return;
         }
 
-        try {
-          window.speechSynthesis.cancel();
-          if (window.speechSynthesis.paused) {
-            window.speechSynthesis.resume();
-          }
+        if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+          try {
+            window.speechSynthesis.cancel();
+            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
 
-          const utter = new SpeechSynthesisUtterance(cleanText);
-          utter.lang = "en-US";
-          utter.rate = rate;
-          utter.pitch = 1.0;
-          utter.volume = 1.0;
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.lang = "en-US";
+            utter.rate = rate;
+            utter.pitch = 1.0;
+            utter.volume = 1.0;
 
-          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-          if (voices && voices.length > 0) {
-            const enVoice =
-              voices.find(v => v.lang && v.lang.toLowerCase() === "en-us") ||
-              voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en-")) ||
-              voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en"));
-            if (enVoice) {
-              utter.voice = enVoice;
+            const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+            if (voices && voices.length > 0) {
+              const enVoice =
+                voices.find(v => v.lang && v.lang.toLowerCase() === "en-us") ||
+                voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en-")) ||
+                voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en"));
+              if (enVoice) utter.voice = enVoice;
             }
-          }
 
-          let hasError = false;
-          utter.onerror = (ev) => {
-            if (ev && ev.error === "interrupted") return;
-            hasError = true;
-            this.playBeepFallback();
-            this.toast("Không phát được giọng đọc tiếng Anh. Hãy kiểm tra cài đặt giọng nói (Text-to-Speech) của thiết bị!", "warning");
-          };
+            let started = false;
+            utter.onstart = () => { started = true; };
+            utter.onerror = (ev) => {
+              if (ev && ev.error === "interrupted") return;
+              if (!started) this.playMobileMp3(cleanText, rate);
+            };
 
-          window.speechSynthesis.speak(utter);
-          this.toast(`🔊 Đang đọc: "${cleanText.length > 45 ? cleanText.slice(0, 45) + "..." : cleanText}"`, "info");
-        } catch (e) {
-          this.playBeepFallback();
-          this.toast("Trình duyệt chặn phát âm thanh. Em hãy mở bằng Chrome hoặc Safari nhé!", "warning");
+            window.speechSynthesis.speak(utter);
+
+            setTimeout(() => {
+              if (!started && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+                this.playMobileMp3(cleanText, rate);
+              }
+            }, 350);
+            return;
+          } catch (e) {}
         }
+
+        this.playMobileMp3(cleanText, rate);
       },
 
       async pushStudentRecordToCloud(record, fullProfileSnapshot) {
@@ -4350,9 +4391,7 @@
         const avgEx2 = Math.round(records.reduce((s, r) => s + (r.exam2 || 0), 0) / count);
         const avgEx3 = Math.round(records.reduce((s, r) => s + (r.exam3 || 0), 0) / count);
         const avgEx4 = Math.round(records.reduce((s, r) => s + (r.exam4 || 0), 0) / count);
-        const growth = avgEx4 - avgDiagB;
-
-        return `
+        const growth = avgEx4 - avgDiagB; return `
           <div class="space-y-6">
             <!-- Header Controls -->
             <div class="flex flex-wrap items-center justify-between gap-3 no-print">
