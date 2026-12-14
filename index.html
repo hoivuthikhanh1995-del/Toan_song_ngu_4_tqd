@@ -31,7 +31,8 @@
     .uniform-ink label,
     .uniform-ink td,
     .uniform-ink th {
-      color: #1e293b !important; }
+      color: #1e293b !important;
+    }
     /* Giữ chữ trắng cho các nút bấm nền đậm */
     .btn-dark-ink,
     .btn-dark-ink span {
@@ -92,11 +93,12 @@
 <body class="min-h-screen flex flex-col antialiased selection:bg-blue-200 selection:text-slate-900 uniform-ink">
 
   <!-- PERSISTENT AUDIO ELEMENT FOR ZALO / IN-APP WEBVIEW COMPATIBILITY -->
-  <audio id="global-tts-audio" preload="none" playsinline></audio>
+  <audio id="global-tts-audio" preload="auto" playsinline webkit-playsinline></audio>
 
   <!-- GLOBAL TOAST / MESSAGE BOX (NO ALERT()) -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-<!-- TOP NAVIGATION BAR -->
+
+  <!-- TOP NAVIGATION BAR -->
   <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
       <!-- Brand / School Logo -->
@@ -191,11 +193,398 @@
   <!-- APPLICATION SCRIPT & COMPLETE DATASET -->
   <script>
     /*************************************************************************
-- 1. COMPLETE BILINGUAL MATH GRADE 4 DATASET
+     * 1. COMPLETE BILINGUAL MATH GRADE 4 DATASET
      *************************************************************************/
 
     const SVG_ICONS = {
       number: `<svg class="w-12 h-12 text-blue-600" viewBox="0 0 64 64" fill="none"><rect x="6" y="10" width="52" height="44" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="3"/><text x="32" y="38" text-anchor="middle" fill="#1D4ED8" font-size="20" font-weight="800" font-family="Inter">10⁴</text></svg>`,
       placeValue: `<svg class="w-12 h-12 text-indigo-600" viewBox="0 0 64 64" fill="none"><rect x="8" y="14" width="48" height="36" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2.5"/><line x1="24" y1="14" x2="24" y2="50" stroke="#4F46E5" stroke-width="2"/><line x1="40" y1="14" x2="40" y2="50" stroke="#4F46E5" stroke-width="2"/><circle cx="16" cy="32" r="4" fill="#F59E0B"/><circle cx="32" cy="26" r="4" fill="#10B981"/><circle cx="32" cy="38" r="4" fill="#10B981"/><circle cx="48" cy="32" r="4" fill="#3B82F6"/></svg>`,
       operation: `<svg class="w-12 h-12 text-amber-600" viewBox="0 0 64 64" fill="none"><rect x="8" y="8" width="21" height="21" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/><path d="M18.5 13v11M13 18.5h11" stroke="#B45309" stroke-width="2.5" stroke-linecap="round"/><rect x="35" y="8" width="21" height="21" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.5"/><path d="M40 18.5h11" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/><rect x="8" y="35" width="21" height="21" rx="5" fill="#D1FAE5" stroke="#059669" stroke-width="2.5"/><path d="M14.5 41.5l8 8M22.5 41.5l-8 8" stroke="#047857" stroke-width="2.5" stroke-linecap="round"/><rect x="35" y="35" width="21" height="21" rx="5" fill="#FCE7F3" stroke="#DB2777" stroke-width="2.5"/><circle cx="45.5" cy="40.5" r="1.8" fill="#BE185D"/><path d="M40 45.5h11" stroke="#BE185D" stroke-width="2.5" stroke-linecap="round"/><circle cx="45.5" cy="50.5" r="1.8" fill="#BE185D"/></svg>`,
-      barModel: `<svg class="w-12 h-12" viewBox="0 0 64 64" fill="none"><rect x="8" y="14" width="22" height="14" rx="3" fill="#3B82F6"/><rect x="8" y="34" width="22" height="14" rx="3" fill="#F59E0B"/><rect x="32" y="34" width="22" height="14" rx="3" fill="#FBBF
+      barModel: `<svg class="w-12 h-12" viewBox="0 0 64 64" fill="none"><rect x="8" y="14" width="22" height="14" rx="3" fill="#3B82F6"/><rect x="8" y="34" width="22" height="14" rx="3" fill="#F59E0B"/><rect x="32" y="34" width="22" height="14" rx="3" fill="#FBBF24"/><text x="19" y="24" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">1 unit</text><text x="32" y="44" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">2 units</text></svg>`,
+      fraction: `<svg class="w-12 h-12" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" fill="#ECFDF5" stroke="#059669" stroke-width="2.5"/><path d="M32 32L32 8A24 24 0 0 1 56 32Z" fill="#10B981"/><line x1="32" y1="8" x2="32" y2="56" stroke="#059669" stroke-width="2"/><line x1="8" y1="32" x2="56" y2="32" stroke="#059669" stroke-width="2"/></svg>`,
+      geometry: `<svg class="w-12 h-12" viewBox="0 0 64 64" fill="none"><polygon points="18,16 54,16 44,48 8,48" fill="#F0FDFA" stroke="#0D9488" stroke-width="2.5"/><path d="M18 16v32" stroke="#F59E0B" stroke-width="2" stroke-dasharray="3 3"/><rect x="18" y="42" width="6" height="6" stroke="#F59E0B" stroke-width="1.5"/></svg>`,
+      angle: `<svg class="w-12 h-12" viewBox="0 0 64 64" fill="none"><path d="M14 48L50 48M14 48L38 16" stroke="#2563EB" stroke-width="3" stroke-linecap="round"/><path d="M26 48A12 12 0 0 0 21 38" stroke="#F59E0B" stroke-width="2.5" fill="none"/><circle cx="14" cy="48" r="3.5" fill="#1D4ED8"/></svg>`,
+      measure: `<svg class="w-12 h-12" viewBox="0 0 64 64" fill="none"><rect x="6" y="22" width="52" height="20" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/><line x1="16" y1="22" x2="16" y2="31" stroke="#B45309" stroke-width="2"/><line x1="26" y1="22" x2="26" y2="34" stroke="#B45309" stroke-width="2"/><line x1="36" y1="22" x2="36" y2="31" stroke="#B45309" stroke-width="2"/><line x1="46" y1="22" x2="46" y2="34" stroke="#B45309" stroke-width="2"/></svg>`
+    };
+
+    /* DIAGNOSTIC SURVEY DATA: PART A (General English BICS) & PART B (Math English CALP - Grades 1-3 Foundation) */
+    const DIAGNOSTIC_DATA = {
+      partA: [
+        {
+          id: "da1",
+          qEn: "Listen and choose the correct greeting: 'Good morning! How are you today?'",
+          qVi: "Nghe và chọn câu trả lời chào hỏi đúng: 'Chào buổi sáng! Hôm nay bạn khỏe không?'",
+          speak: "Good morning! How are you today?",
+          options: ["I'm fine, thank you. And you?", "It is Monday.", "I have two pencils.", "My school is big."],
+          ans: 0,
+          expVi: "Câu hỏi 'How are you today?' hỏi thăm sức khỏe/tình trạng, nên đáp án chuẩn là 'I'm fine, thank you. And you?' (Mình khỏe, cảm ơn bạn. Còn bạn thì sao?).",
+          expEn: "'How are you today?' asks about your well-being, so 'I'm fine, thank you. And you?' is the natural response."
+        },
+        {
+          id: "da2",
+          qEn: "Which animal is the tallest land animal in the world?",
+          qVi: "Loài động vật trên cạn nào cao nhất thế giới?",
+          speak: "Which animal is the tallest land animal in the world?",
+          options: ["Elephant (Con voi)", "Giraffe (Hươu cao cổ)", "Rabbit (Con thỏ)", "Turtle (Con rùa)"],
+          ans: 1,
+          expVi: "Giraffe là con hươu cao cổ — loài động vật sống trên cạn cao nhất thế giới.",
+          expEn: "A giraffe is the tallest land animal."
+        },
+        {
+          id: "da3",
+          qEn: "Look at the clock: It is 7:30 AM. What time do you go to school?",
+          qVi: "Nhìn đồng hồ: Bây giờ là 7:30 sáng. Bạn đi học lúc mấy giờ?",
+          speak: "At half past seven in the morning.",
+          options: ["At half past seven in the morning.", "At midnight.", "In December.", "Under the table."],
+          ans: 0,
+          expVi: "'Half past seven' nghĩa là 7 giờ 30 phút (7 rưỡi) buổi sáng.",
+          expEn: "'Half past seven' means 7:30."
+        },
+        {
+          id: "da4",
+          qEn: "Choose the odd one out (Từ khác loại):",
+          qVi: "Chọn từ không cùng nhóm nghĩa với các từ còn lại:",
+          speak: "Apple, Banana, Orange, Notebook.",
+          options: ["Apple", "Banana", "Notebook", "Orange"],
+          ans: 2,
+          expVi: "Apple (táo), Banana (chuối), Orange (cam) đều là trái cây; chỉ có Notebook (quyển vở) là đồ dùng học tập.",
+          expEn: "Apple, banana, and orange are fruits, while a notebook is a school supply."
+        },
+        {
+          id: "da5",
+          qEn: "How many days are there in a week?",
+          qVi: "Có bao nhiêu ngày trong một tuần lễ?",
+          speak: "How many days are there in a week?",
+          options: ["Five days", "Seven days", "Ten days", "Twelve days"],
+          ans: 1,
+          expVi: "Một tuần có 7 ngày (Seven days: Monday to Sunday).",
+          expEn: "There are seven days in a week."
+        },
+        {
+          id: "da6",
+          qEn: "What color is the sky on a clear sunny day?",
+          qVi: "Bầu trời có màu gì vào một ngày nắng đẹp quang đãng?",
+          speak: "What color is the sky on a clear sunny day?",
+          options: ["Blue", "Purple", "Black", "Brown"],
+          ans: 0,
+          expVi: "Bầu trời ngày nắng có màu xanh dương (Blue).",
+          expEn: "The sky is blue on a sunny day."
+        },
+        {
+          id: "da7",
+          qEn: "Complete the sentence: 'She _____ playing badminton with her friends.'",
+          qVi: "Hoàn thành câu: 'Cô ấy đang chơi cầu lông với các bạn của mình.'",
+          speak: "She is playing badminton with her friends.",
+          options: ["am", "is", "are", "were"],
+          ans: 1,
+          expVi: "Chủ ngữ số ít 'She' đi với động từ to-be 'is' trong thì hiện tại tiếp diễn.",
+          expEn: "Singular subject 'She' takes 'is'."
+        },
+        {
+          id: "da8",
+          qEn: "Which shape has 3 sides like a slice of pizza?",
+          qVi: "Hình nào có 3 cạnh giống như một miếng bánh pizza?",
+          speak: "Which shape has three sides like a slice of pizza?",
+          options: ["Circle", "Square", "Triangle", "Star"],
+          ans: 2,
+          expVi: "Triangle là hình tam giác (có 3 cạnh).",
+          expEn: "A triangle has 3 sides."
+        },
+        {
+          id: "da9",
+          qEn: "Where do students borrow books to read at school?",
+          qVi: "Học sinh mượn sách để đọc ở đâu tại trường học?",
+          speak: "Where do students borrow books to read at school?",
+          options: ["In the library", "In the swimming pool", "In the kitchen", "In the garden"],
+          ans: 0,
+          expVi: "Library là thư viện trường học — nơi học sinh đọc và mượn sách.",
+          expEn: "Students borrow books in the school library."
+        },
+        {
+          id: "da10",
+          qEn: "What is 10 + 15 in English?",
+          qVi: "Phép tính 10 + 15 có kết quả đọc bằng tiếng Anh là gì?",
+          speak: "Ten plus fifteen equals twenty-five.",
+          options: ["Fifteen", "Twenty", "Twenty-five", "Fifty-two"],
+          ans: 2,
+          expVi: "10 + 15 = 25, đọc là Twenty-five.",
+          expEn: "10 + 15 = 25 (twenty-five)."
+        }
+      ],
+      partB: [
+        {
+          id: "db1",
+          qEn: "What is the 'sum' of 25 and 15?",
+          qVi: "Thuật ngữ 'sum' của 25 và 15 có giá trị bằng bao nhiêu? (Kiến thức Toán Lớp 2-3)",
+          speak: "What is the sum of twenty-five and fifteen?",
+          options: ["10", "40", "35", "30"],
+          ans: 1,
+          expVi: "'Sum' nghĩa là TỔNG của phép cộng (đã học ở lớp 2-3 bằng tiếng Việt). Ta có: 25 + 15 = 40.",
+          expEn: "'Sum' means the result of addition: 25 + 15 = 40."
+        },
+        {
+          id: "db2",
+          qEn: "What is the 'quotient' when 45 is divided by 9?",
+          qVi: "Thuật ngữ 'quotient' khi lấy 45 chia cho 9 có giá trị bằng bao nhiêu?",
+          speak: "What is the quotient when forty-five is divided by nine?",
+          options: ["36", "54", "5", "405"],
+          ans: 2,
+          expVi: "'Quotient' nghĩa là THƯƠNG của phép chia. Ta có 45 ÷ 9 = 5. Nếu chọn 36 là nhầm sang hiệu (difference), 54 là tổng (sum).",
+          expEn: "'Quotient' means the result of division: 45 ÷ 9 = 5."
+        },
+        {
+          id: "db3",
+          qEn: "Find the 'difference' between 100 and 38.",
+          qVi: "Tìm 'difference' giữa 100 và 38.",
+          speak: "Find the difference between one hundred and thirty-eight.",
+          options: ["138", "62", "72", "52"],
+          ans: 1,
+          expVi: "'Difference' nghĩa là HIỆU của phép trừ. Ta có: 100 - 38 = 62.",
+          expEn: "'Difference' means the result of subtraction: 100 - 38 = 62."
+        },
+        {
+          id: "db4",
+          qEn: "Find the 'perimeter' of a square with a side length of 7 cm.",
+          qVi: "Tìm 'perimeter' của một hình vuông có độ dài cạnh là 7 cm. (Kiến thức Toán Lớp 3)",
+          speak: "Find the perimeter of a square with a side length of seven centimeters.",
+          options: ["14 cm", "28 cm", "49 cm²", "21 cm"],
+          ans: 1,
+          expVi: "'Perimeter' nghĩa là CHU VI. Chu vi hình vuông = cạnh × 4 = 7 × 4 = 28 cm. (49 cm² là diện tích - Area).",
+          expEn: "'Perimeter' is the total distance around a shape: 7 cm × 4 = 28 cm."
+        },
+        {
+          id: "db5",
+          qEn: "What is the 'product' of 8 and 6?",
+          qVi: "Giá trị của 'product' giữa 8 và 6 là bao nhiêu?",
+          speak: "What is the product of eight and six?",
+          options: ["14", "2", "48", "42"],
+          ans: 2,
+          expVi: "'Product' nghĩa là TÍCH của phép nhân. Ta có: 8 × 6 = 48.",
+          expEn: "'Product' means the result of multiplication: 8 × 6 = 48."
+        },
+        {
+          id: "db6",
+          qEn: "In the 3-digit number 482, what is the 'place value' of the digit 8?",
+          qVi: "Trong số có 3 chữ số 482, 'place value' (hàng) của chữ số 8 là gì? (Kiến thức Toán Lớp 2-3)",
+          speak: "In the three-digit number 482, what is the place value of the digit 8?",
+          options: ["Ones (Hàng đơn vị)", "Tens (Hàng chục)", "Hundreds (Hàng trăm)", "Thousands (Hàng nghìn)"],
+          ans: 1,
+          expVi: "Trong số 482: 2 ở hàng đơn vị (Ones), 8 ở hàng chục (Tens), 4 ở hàng trăm (Hundreds).",
+          expEn: "In 482, the digit 8 is in the tens place (worth 80)."
+        },
+        {
+          id: "db7",
+          qEn: "When we divide 29 by 4, we get 7 with a _____ of 1.",
+          qVi: "Khi chia 29 cho 4, ta được thương là 7 và _____ là 1. (Phép chia có dư Lớp 3)",
+          speak: "When we divide twenty-nine by four, we get seven with a blank of one.",
+          options: ["Factor", "Dividend", "Remainder", "Product"],
+          ans: 2,
+          expVi: "29 ÷ 4 = 7 dư 1. Số dư trong tiếng Anh là 'Remainder'.",
+          expEn: "29 ÷ 4 = 7 with a remainder of 1."
+        },
+        {
+          id: "db8",
+          qEn: "Find the 'area' of a rectangle that is 6 cm long and 4 cm wide.",
+          qVi: "Tính 'area' của một hình chữ nhật có chiều dài 6 cm và chiều rộng 4 cm. (Kiến thức Toán Lớp 3)",
+          speak: "Find the area of a rectangle that is six centimeters long and four centimeters wide.",
+          options: ["20 cm", "24 cm²", "10 cm²", "12 cm²"],
+          ans: 1,
+          expVi: "'Area' nghĩa là DIỆN TÍCH. Diện tích hình chữ nhật = dài × rộng = 6 × 4 = 24 cm².",
+          expEn: "'Area' of a rectangle = length × width = 6 × 4 = 24 cm²."
+        },
+        {
+          id: "db9",
+          qEn: "In the division 24 ÷ 3 = 8, what is the number 24 called?",
+          qVi: "Trong phép chia 24 ÷ 3 = 8, số 24 được gọi là gì trong tiếng Anh?",
+          speak: "In the division twenty-four divided by three equals eight, what is twenty-four called?",
+          options: ["Divisor", "Dividend", "Quotient", "Remainder"],
+          ans: 1,
+          expVi: "Trong phép chia 24 ÷ 3 = 8: 24 là Số bị chia (Dividend), 3 là Số chia (Divisor), 8 là Thương (Quotient).",
+          expEn: "24 is the Dividend, 3 is the Divisor, and 8 is the Quotient."
+        },
+        {
+          id: "db10",
+          qEn: "Which of the following is an 'even number'?",
+          qVi: "Số nào dưới đây là một 'even number'?",
+          speak: "Which of the following is an even number?",
+          options: ["15", "27", "34", "49"],
+          ans: 2,
+          expVi: "'Even number' là SỐ CHẴN (có chữ số tận cùng là 0, 2, 4, 6, 8). Số 34 là số chẵn.",
+          expEn: "'Even number' is a number divisible by 2 (ending in 0, 2, 4, 6, or 8). 34 is even."
+        }
+      ]
+    };
+
+    /* 4 CORE TOPICS DATA (EACH HAS 30 VOCAB + 15 EXERCISES + 10 QUIZ QUESTIONS) */
+    const TOPICS_DATA = [
+      {
+        id: "t1",
+        code: "CHỦ ĐỀ 1",
+        titleEn: "Numbers & Place Value",
+        titleVi: "Số tự nhiên & Giá trị theo vị trí",
+        color: "blue",
+        icon: SVG_ICONS.placeValue,
+        desc: "Đọc, viết, so sánh số có nhiều chữ số đến lớp triệu; xác định hàng, lớp, làm tròn số và quy luật dãy số.",
+        vocab: [
+          { en: "Digit", ipa: "/ˈdɪdʒ.ɪt/", vi: "Chữ số", ex: "The number 83 245 has five digits.", svg: SVG_ICONS.number },
+          { en: "Number", ipa: "/ˈnʌm.bər/", vi: "Số", ex: "Write the number in words and numerals.", svg: SVG_ICONS.number },
+          { en: "Place value", ipa: "/pleɪs ˈvæl.juː/", vi: "Giá trị theo vị trí (Hàng)", ex: "Identify the place value of digit 7.", svg: SVG_ICONS.placeValue },
+          { en: "Ones", ipa: "/wʌnz/", vi: "Hàng đơn vị", ex: "There are 5 ones in 235.", svg: SVG_ICONS.placeValue },
+          { en: "Tens", ipa: "/tenz/", vi: "Hàng chục", ex: "Ten ones make 1 ten.", svg: SVG_ICONS.placeValue },
+          { en: "Hundreds", ipa: "/ˈhʌn.drədz/", vi: "Hàng trăm", ex: "Ten tens equal 1 hundred.", svg: SVG_ICONS.placeValue },
+          { en: "Thousands", ipa: "/ˈθaʊ.zəndz/", vi: "Hàng nghìn", ex: "Count in thousands: 1000, 2000, 3000.", svg: SVG_ICONS.placeValue },
+          { en: "Ten thousands", ipa: "/ten ˈθaʊ.zəndz/", vi: "Hàng chục nghìn", ex: "10 thousands = 1 ten thousand.", svg: SVG_ICONS.placeValue },
+          { en: "Hundred thousands", ipa: "/ˈhʌn.drəd ˈθaʊ.zəndz/", vi: "Hàng trăm nghìn", ex: "A 6-digit number starts at hundred thousands.", svg: SVG_ICONS.placeValue },
+          { en: "Million", ipa: "/ˈmɪl.jən/", vi: "Triệu (1 000 000)", ex: "10 hundred thousands make 1 million.", svg: SVG_ICONS.number },
+          { en: "5-digit number", ipa: "/faɪv ˈdɪdʒ.ɪt ˈnʌm.bər/", vi: "Số có 5 chữ số", ex: "15 342 is a 5-digit number.", svg: SVG_ICONS.number },
+          { en: "6-digit number", ipa: "/sɪks ˈdɪdʒ.ɪt ˈnʌm.bər/", vi: "Số có 6 chữ số", ex: "573 420 is a 6-digit number.", svg: SVG_ICONS.number },
+          { en: "Compare", ipa: "/kəmˈpeər/", vi: "So sánh", ex: "Compare 1980 and 2030.", svg: SVG_ICONS.number },
+          { en: "Greater than", ipa: "/ˈɡreɪ.tər ðæn/", vi: "Lớn hơn (>)", ex: "93 085 is greater than 76 104.", svg: SVG_ICONS.number },
+          { en: "Smaller than", ipa: "/ˈsmɔː.lər ðæn/", vi: "Bé hơn (<)", ex: "37 000 is smaller than 37 460.", svg: SVG_ICONS.number },
+          { en: "Equal to", ipa: "/ˈiː.kwəl tuː/", vi: "Bằng nhau (=)", ex: "10 tens is equal to 100.", svg: SVG_ICONS.number },
+          { en: "Greatest", ipa: "/ˈɡreɪ.tɪst/", vi: "Lớn nhất", ex: "Find the greatest 5-digit number.", svg: SVG_ICONS.number },
+          { en: "Smallest", ipa: "/ˈsmɔː.lɪst/", vi: "Bé nhất", ex: "10 000 is the smallest 5-digit number.", svg: SVG_ICONS.number },
+          { en: "Increasing order", ipa: "/ɪnˈkriː.sɪŋ ˈɔː.dər/", vi: "Thứ tự tăng dần (bé đến lớn)", ex: "Arrange the numbers in increasing order.", svg: SVG_ICONS.placeValue },
+          { en: "Decreasing order", ipa: "/dɪˈkriː.sɪŋ ˈɔː.dər/", vi: "Thứ tự giảm dần (lớn đến bé)", ex: "Order the numbers in decreasing order.", svg: SVG_ICONS.placeValue },
+          { en: "Number line", ipa: "/ˈnʌm.bər laɪn/", vi: "Tia số", ex: "Mark 42 900 on the number line.", svg: SVG_ICONS.measure },
+          { en: "Number pattern", ipa: "/ˈnʌm.bər ˈpæt.ən/", vi: "Quy luật dãy số", ex: "Complete the number pattern: 2, 4, 6, 8.", svg: SVG_ICONS.number },
+          { en: "Even number", ipa: "/ˈiː.vən ˈnʌm.bər/", vi: "Số chẵn", ex: "Numbers ending in 0, 2, 4, 6, 8 are even numbers.", svg: SVG_ICONS.number },
+          { en: "Odd number", ipa: "/ɒd ˈnʌm.bər/", vi: "Số lẻ", ex: "Numbers ending in 1, 3, 5, 7, 9 are odd numbers.", svg: SVG_ICONS.number },
+          { en: "Natural number", ipa: "/ˈnætʃ.ər.əl ˈnʌm.bər/", vi: "Số tự nhiên", ex: "0, 1, 2, 3... are natural numbers.", svg: SVG_ICONS.number },
+          { en: "Expanded form", ipa: "/ɪkˈspæn.dɪd fɔːm/", vi: "Dạng khai triển tổng", ex: "Expanded form of 345 is 300 + 40 + 5.", svg: SVG_ICONS.placeValue },
+          { en: "Rounding", ipa: "/ˈraʊn.dɪŋ/", vi: "Làm tròn số", ex: "Rounding 3 780 to the nearest thousand gives 4 000.", svg: SVG_ICONS.number },
+          { en: "Nearest", ipa: "/ˈnɪə.rɪst/", vi: "Gần nhất", ex: "Round to the nearest hundred.", svg: SVG_ICONS.number },
+          { en: "Distinct digits", ipa: "/dɪˈstɪŋkt ˈdɪdʒ.ɪts/", vi: "Các chữ số khác nhau", ex: "98 765 has five distinct digits.", svg: SVG_ICONS.number },
+          { en: "Century", ipa: "/ˈsen.tʃər.i/", vi: "Thế kỷ (100 năm)", ex: "The year 2026 belongs to the 21st century.", svg: SVG_ICONS.measure }
+        ],
+        exercises: [
+          {
+            level: 1, source: "Chủ đề 1 • Mức độ Cơ bản",
+            qEn: "How is the number 'Sixty-four thousand, five hundred and nine' written in numerals?",
+            qVi: "Số 'Sáu mươi tư nghìn năm trăm linh chín' được viết bằng chữ số như thế nào?",
+            options: ["64 590", "64 509", "60 459", "64 059"],
+            ans: 1,
+            expVi: "Sixty-four thousand = 64 000; five hundred = 500; nine = 9. Ghép lại ta được 64 509.",
+            expEn: "60,000 + 4,000 + 500 + 9 = 64,509."
+          },
+          {
+            level: 1, source: "Chủ đề 1 • Mức độ Cơ bản",
+            qEn: "What is the value of the digit 6 in the number 462 810?",
+            qVi: "Giá trị của chữ số 6 trong số 462 810 là bao nhiêu?",
+            options: ["600", "6 000", "60 000", "600 000"],
+            ans: 2,
+            expVi: "Chữ số 6 đứng ở hàng chục nghìn (Ten thousands place) nên có giá trị là 60 000.",
+            expEn: "The digit 6 is in the ten thousands place, so its value is 60,000."
+          },
+          {
+            level: 1, source: "Chủ đề 1 • Mức độ Cơ bản",
+            qEn: "Which of the following numbers is an ODD number?",
+            qVi: "Số nào dưới đây là số lẻ (Odd number)?",
+            options: ["24 680", "51 372", "89 104", "37 429"],
+            ans: 3,
+            expVi: "Số lẻ (Odd number) có chữ số tận cùng là 1, 3, 5, 7, 9. Số 37 429 có tận cùng là 9 nên là số lẻ.",
+            expEn: "An odd number ends in 1, 3, 5, 7, or 9. 37,429 ends in 9."
+          },
+          {
+            level: 1, source: "Chủ đề 1 • Mức độ Cơ bản",
+            qEn: "Arrange these numbers in INCREASING order: 45 210, 45 120, 54 120.",
+            qVi: "Sắp xếp các số sau theo thứ tự TĂNG DẦN: 45 210, 45 120, 54 120.",
+            options: ["54 120, 45 210, 45 120", "45 120, 45 210, 54 120", "45 210, 45 120, 54 120", "45 120, 54 120, 45 210"],
+            ans: 1,
+            expVi: "Increasing order là từ bé đến lớn: 45 120 < 45 210 < 54 120.",
+            expEn: "Increasing order means from smallest to greatest: 45,120 < 45,210 < 54,120."
+          },
+          {
+            level: 1, source: "Chủ đề 1 • Mức độ Cơ bản",
+            qEn: "Round the number 38 640 to the nearest thousand.",
+            qVi: "Làm tròn số 38 640 đến hàng nghìn gần nhất.",
+            options: ["38 000", "38 600", "39 000", "40 000"],
+            ans: 2,
+            expVi: "Chữ số hàng trăm là 6 (≥ 5) nên khi làm tròn đến hàng nghìn ta làm tròn lên thành 39 000.",
+            expEn: "Since the hundreds digit is 6 (≥ 5), we round up to 39,000."
+          },
+          {
+            level: 2, source: "Chủ đề 1 • Mức độ Thông hiểu",
+            qEn: "What is the greatest 5-digit number you can form using the digits 3, 0, 8, 1, 5 each once?",
+            qVi: "Số lớn nhất có 5 chữ số khác nhau được lập từ các chữ số 3, 0, 8, 1, 5 là số nào?",
+            options: ["85 310", "85 301", "83 510", "85 130"],
+            ans: 0,
+            expVi: "Để tạo số lớn nhất (greatest number), ta xếp các chữ số theo thứ tự giảm dần từ trái sang phải: 8, 5, 3, 1, 0 -> 85 310.",
+            expEn: "Arrange the digits from largest to smallest: 8, 5, 3, 1, 0 -> 85,310."
+          },
+          {
+            level: 2, source: "Chủ đề 1 • Mức độ Thông hiểu",
+            qEn: "Find the next number in the number pattern: 1 250, 1 500, 1 750, 2 000, _____.",
+            qVi: "Tìm số tiếp theo trong dãy số có quy luật: 1 250, 1 500, 1 750, 2 000, _____.",
+            options: ["2 150", "2 200", "2 250", "2 500"],
+            ans: 2,
+            expVi: "Quy luật (pattern): Mỗi số liền sau hơn số liền trước 250 đơn vị. Vậy 2 000 + 250 = 2 250.",
+            expEn: "The rule is 'add 250 each time'. 2,000 + 250 = 2,250."
+          },
+          {
+            level: 2, source: "Chủ đề 1 • Mức độ Thông hiểu",
+            qEn: "What is the difference between the smallest 5-digit number and the greatest 4-digit number?",
+            qVi: "Hiệu giữa số bé nhất có 5 chữ số và số lớn nhất có 4 chữ số bằng bao nhiêu?",
+            options: ["1", "10", "100", "1 000"],
+            ans: 0,
+            expVi: "Số bé nhất có 5 chữ số là 10 000. Số lớn nhất có 4 chữ số là 9 999. Hiệu = 10 000 - 9 999 = 1.",
+            expEn: "Smallest 5-digit number = 10,000; greatest 4-digit number = 9,999. Difference = 1."
+          },
+          {
+            level: 2, source: "Chủ đề 1 • Mức độ Thông hiểu",
+            qEn: "How many 3-digit numbers have the sum of their digits equal to 3?",
+            qVi: "Có bao nhiêu số có 3 chữ số mà tổng các chữ số của nó bằng 3?",
+            options: ["4", "5", "6", "7"],
+            ans: 2,
+            expVi: "Các số có 3 chữ số có tổng chữ số bằng 3 là: 102, 111, 120, 201, 210, 300. Tổng cộng có 6 số.",
+            expEn: "The 3-digit numbers with digit sum 3 are: 102, 111, 120, 201, 210, 300 (6 numbers)."
+          },
+          {
+            level: 2, source: "Chủ đề 1 • Mức độ Thông hiểu",
+            qEn: "Which year is in the 20th century?",
+            qVi: "Năm nào dưới đây thuộc thế kỷ XX (20th century)?",
+            options: ["1899", "1998", "2001", "2026"],
+            ans: 1,
+            expVi: "Thế kỷ XX tính từ năm 1901 đến hết năm 2000. Vì vậy năm 1998 thuộc thế kỷ XX.",
+            expEn: "The 20th century spans from 1901 to 2000, so 1998 is in the 20th century."
+          },
+          {
+            level: 3, source: "Chủ đề 1 • Mức độ Vận dụng cao",
+            qEn: "A 5-digit number has 7 in the ten thousands place. Its hundreds digit is half of 8. Its ones digit is 3 more than its hundreds digit. The remaining digits are 0. What is the number?",
+            qVi: "Một số có 5 chữ số có chữ số 7 ở hàng chục nghìn. Chữ số hàng trăm bằng một nửa của 8. Chữ số hàng đơn vị lớn hơn chữ số hàng trăm 3 đơn vị. Các chữ số còn lại bằng 0. Tìm số đó.",
+            options: ["70 407", "74 007", "70 470", "70 807"],
+            ans: 0,
+            expVi: "Hàng chục nghìn = 7; Hàng nghìn = 0; Hàng trăm = 8 ÷ 2 = 4; Hàng chục = 0; Hàng đơn vị = 4 + 3 = 7. Số cần tìm là 70 407.",
+            expEn: "Ten thousands = 7, thousands = 0, hundreds = 4, tens = 0, ones = 7 -> 70,407."
+          },
+          {
+            level: 3, source: "Chủ đề 1 • Mức độ Vận dụng cao",
+            qEn: "How many times does the digit '5' appear when writing all numbers from 1 to 100?",
+            qVi: "Chữ số '5' xuất hiện bao nhiêu lần khi viết tất cả các số tự nhiên từ 1 đến 100?",
+            options: ["10", "18", "19", "20"],
+            ans: 3,
+            expVi: "Ở hàng đơn vị: 5, 15, 25, 35, 45, 55, 65, 75, 85, 95 (10 lần). Ở hàng chục: 50, 51, 52, 53, 54, 55, 56, 57, 58, 59 (10 lần). Tổng = 20 lần.",
+            expEn: "10 times in the ones place and 10 times in the tens place = 20 times in total."
+          },
+          {
+            level: 3, source: "Chủ đề 1 • Mức độ Vận dụng cao",
+            qEn: "The sum of three consecutive even numbers is 72. What is the greatest of the three numbers?",
+            qVi: "Tổng của ba số chẵn liên tiếp bằng 72. Tìm số lớn nhất trong ba số đó.",
+            options: ["22", "24", "26", "28"],
+            ans: 2,
+            expVi: "Số chẵn ở giữa (trung bình cộng) là 72 ÷ 3 = 24. Ba số chẵn liên tiếp là 22, 24, 26. Số lớn nhất là 26.",
+            expEn: "The middle number is 72 ÷ 3 = 24. The three consecutive even numbers are 22, 24, and 26. The greatest is 26."
+          },
+          {
+            level: 3, source: "Chủ đề 1 • Mức độ Vận dụng cao",
+            qEn: "When a digit '3' is written to the right of a 2-digit number, the number increases by 273. What is the original 2-digit number?",
+            qVi: "Khi viết thêm chữ số '3' vào bên phải một số có 2 chữ số thì số đó tăng thêm 273 đơn vị. Tìm số có 2 chữ số ban đầu.",
+            options: ["27", "30", "33", "24"],
+            ans: 1,
+            expVi: "Viết thêm chữ số 3 vào bên phải tức là gấp số đó lên 10 lần và cộng thêm 3. Vậy 9 lần số ban đầu = 273 - 3 = 270 -> Số ban đầu = 270 ÷ 9 = 30.",
+            expEn: "Appending 3 multiplies the number by 10 and adds 3. So 9 × N + 3 = 273 -> 9 × N = 270 -> N = 30."
+          },
+          {
+            level: 3, source: "Chủ đề 1 • Mức độ Vận dụng cao",
+            qEn: "Using the digits 2, 4, 6, 9, form two 2-digit numbers so that their SUM is as great as possible.",
+            qVi: "Dùng bốn chữ số 2, 4, 6, 9 lập thành hai số có 2 chữ số khác nhau sao cho TỔNG của
